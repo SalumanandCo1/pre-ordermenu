@@ -91,10 +91,11 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 
 <fieldset><legend>3. Pick-up or delivery</legend>
 <div class="choice">
-<label><input type="radio" name="mode" value="Pick-up" checked><span><b>Pick-up</b>Get it at our booth</span></label>
+<label><input type="radio" name="mode" value="Pick-up" checked><span><b>Pick-up</b>Collect it from us at school</span></label>
 <label><input type="radio" name="mode" value="Delivery"><span><b>Delivery</b>We bring it to you in school</span></label>
 </div>
 <label for="date">Fair day (optional)</label><input type="date" id="date">
+<div id="pick"><label for="pplace">Pick-up place</label><select id="pplace"><option>Our booth</option><option>4th floor cafeteria</option></select></div>
 <label for="time" id="time-l">Pick-up time</label><select id="time"></select>
 <div id="deliv" hidden>
 <label for="place">Delivery place</label>
@@ -155,7 +156,7 @@ if(t.dataset.inc){cart[t.dataset.inc]++;render()}
 if(t.dataset.dec){if(--cart[t.dataset.dec]<=0)delete cart[t.dataset.dec];render()}});
 var b;
 function mode(){return document.querySelector('input[name=mode]:checked').value}
-document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{const d=mode()==='Delivery';$('#deliv').hidden=!d;$('#time-l').textContent=d?'Delivery time':'Pick-up time'});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{const d=mode()==='Delivery';$('#deliv').hidden=!d;$('#pick').hidden=d;$('#time-l').textContent=d?'Delivery time':'Pick-up time'});
 function showErr(m){const e=$('#err');e.textContent=m;e.hidden=false}
 $('#submit').onclick=async()=>{
 $('#err').hidden=true;
@@ -169,13 +170,14 @@ const L=[`Saluman & Co. pre-order`,`Name: ${$('#name').value.trim()} (${$('#grad
 if($('#contact').value.trim())L.push(`Contact: ${$('#contact').value.trim()}`);
 L.push('',...Object.entries(cart).map(([id,q])=>{const i=ITEMS.find(x=>x.id===id);return `${q} x ${i.n} - ${peso(i.p*q)}`}),`Total: ${peso(total())}`,'');
 L.push(`${mode()}${$('#date').value?' on '+$('#date').value:''} at ${$('#time').value}`);
+if(!d)L.push(`Pick up at: ${$('#pplace').value}`);
 if(d)L.push(`Deliver to: ${$('#place').value} - ${$('#spot').value.trim()}`);
 if($('#notes').value.trim())L.push(`Notes: ${$('#notes').value.trim()}`);
 const id='SC-'+Date.now().toString(36).toUpperCase().slice(-6);
 L[0]='Saluman & Co. pre-order '+id;
 $('#summary').textContent=L.join('\n');
 const qty={};for(const [k,q] of Object.entries(cart))qty[ITEMS.find(x=>x.id===k).n]=q;
-const payload={id,name:$('#name').value.trim(),grade:$('#grade').value.trim(),contact:$('#contact').value.trim(),mode:mode(),date:$('#date').value,time:$('#time').value,place:d?$('#place').value:'',spot:d?$('#spot').value.trim():'',notes:$('#notes').value.trim(),total:total(),items:Object.entries(qty).map(([n,q])=>q+' x '+n).join(', '),qty};
+const payload={id,name:$('#name').value.trim(),grade:$('#grade').value.trim(),contact:$('#contact').value.trim(),mode:mode(),date:$('#date').value,time:$('#time').value,place:d?$('#place').value:$('#pplace').value,spot:d?$('#spot').value.trim():'',notes:$('#notes').value.trim(),total:total(),items:Object.entries(qty).map(([n,q])=>q+' x '+n).join(', '),qty};
 const btn=$('#submit');btn.disabled=true;btn.textContent='Sending your order...';
 let ok=true;
 if(SHEET_URL){try{await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})}catch(e){ok=false}}
