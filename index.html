@@ -132,8 +132,8 @@ const ITEMS=[
 {id:'box',n:'Pasalubong Box',p:300,u:'per box',d:'6 of each candy, packed as a gift.',box:1}];
 const PLACES=['School gate / lobby','Canteen','Library','Covered court / gym','Quadrangle','Elementary building','High school building','Faculty room area','Other (write below)'];
 // Paste your Google Apps Script web app URL between the quotes (see setup steps)
-const SHEET_URL='https://script.google.com/macros/s/AKfycbwAsW3qkAEKdFM1_NHbACXt0ts0trYswpIK3rz43DDxl1ogRfxkOt0QE3qkQbEIgCUBUg/exec';
 const cart={};const $=s=>document.querySelector(s);
+const SHEETDB_API_URL = "https://sheetdb.io/api/v1/5hkfk7k84uytx";
 const peso=n=>'₱'+n.toLocaleString('en-PH');
 $('#menu').innerHTML=ITEMS.map(i=>`<div class="item${i.box?' box':''}"><h3>${i.n}</h3><div class="note">${i.d}</div><div class="price">${peso(i.p)} <small style="font-weight:normal;color:var(--muted)">${i.u}</small></div><button class="btn" data-add="${i.id}">Add to order</button></div>`).join('');
 function slots(){const a=[];for(let m=9*60;m<=15*60+45;m+=15){const h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';a.push(`${((h+11)%12)+1}:${String(mm).padStart(2,'0')} ${ap}`)}return a}
@@ -155,22 +155,91 @@ if(t.dataset.inc){cart[t.dataset.inc]++;render()}
 if(t.dataset.dec){if(--cart[t.dataset.dec]<=0)delete cart[t.dataset.dec];render()}});
 var b;
 function mode(){return document.querySelector('input[name=mode]:checked').value}
-document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{const d=mode()==='Delivery';$('#deliv').hidden=!d;$('#time-l').textContent=d?'Delivery time':'Pick-up time'});
-function showErr(m){const e=$('#err');e.textContent=m;e.hidden=false}
-$('#submit').onclick=async()=>{
-$('#err').hidden=true;
-if(!count())return showErr('Add at least one item to your order.');
-if(!$('#name').value.trim())return showErr('Enter your name.');
-if(!$('#grade').value.trim())return showErr('Enter your grade and section.');
-const d=mode()==='Delivery';
-if(d&&$('#place').value.startsWith('Other')&&!$('#spot').value.trim())return showErr('Describe the delivery place in the details box.');
-if(d&&!$('#spot').value.trim())return showErr('Add the room, table, or details so we can find you.');
-const L=[`Saluman & Co. pre-order`,`Name: ${$('#name').value.trim()} (${$('#grade').value.trim()})`];
-if($('#contact').value.trim())L.push(`Contact: ${$('#contact').value.trim()}`);
-L.push('',...Object.entries(cart).map(([id,q])=>{const i=ITEMS.find(x=>x.id===id);return `${q} x ${i.n} - ${peso(i.p*q)}`}),`Total: ${peso(total())}`,'');
-L.push(`${mode()}${$('#date').value?' on '+$('#date').value:''} at ${$('#time').value}`);
-if(d)L.push(`Deliver to: ${$('#place').value} - ${$('#spot').value.trim()}`);
-if($('#notes').value.trim())L.push(`Notes: ${$('#notes').value.trim()}`);
+
+$('#submit').onclick = async () => {
+  $('#err').hidden = true;
+
+  if (!count()) return showErr('Add at least one item to your order.');
+  if (!$('#name').value.trim()) return showErr('Enter your name.');
+  if (!$('#grade').value.trim()) return showErr('Enter your grade and section.');
+
+  const d = mode() === 'Delivery';
+
+  if (d && !$('#spot').value.trim()) {
+    return showErr('Add the room, table, or details so we can find you.');
+  }
+
+  const order = {
+    "Timestamp": "DATETIME",
+    "Name": $('#name').value.trim(),
+    "Grade and Section": $('#grade').value.trim(),
+    "Contact": $('#contact').value.trim(),
+    "Items": Object.entries(cart).map(([id, q]) => {
+      const item = ITEMS.find(x => x.id === id);
+      return `${q} x ${item.n}`;
+    }).join(', '),
+    "Total": peso(total()),
+    "Fulfillment": mode(),
+    "Fair Day": $('#date').value,
+    "Time": $('#time').value,
+    "Delivery Place": d ? $('#place').value : '',
+    "Delivery Details": d ? $('#spot').value.trim() : '',
+    "Notes": $('#notes').value.trim(),
+    "Status": "Pending"
+  };
+
+  const button = $('#submit');
+  button.disabled = true;
+  button.textContent = 'Saving order...';
+
+  try {
+    const response = await fetch(SHEETDB_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        data: [order]
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Could not save order.');
+    }
+
+    const L = [
+      'Saluman & Co. pre-order',
+      `Name: ${order.Name} (${order["Grade and Section"]})`,
+      `Contact: ${order.Contact}`,
+      '',
+      order.Items,
+      `Total: ${order.Total}`,
+      '',
+      `${order.Fulfillment} at ${order.Time}`,
+      `Fair Day: ${order["Fair Day"] || 'Not specified'}`
+    ];
+
+    if (d) {
+      L.push(`Deliver to: ${order["Delivery Place"]} - ${order["Delivery Details"]}`);
+    }
+
+    if (order.Notes) L.push(`Notes: ${order.Notes}`);
+
+    $('#summary').textContent = L.join('\n');
+    $('#form-wrap').hidden = true;
+    $('#done').hidden = false;
+    window.scrollTo(0, 0);
+
+  } catch (error) {
+    showErr('Order was not saved. Please try again. ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Place pre-order';
+  }
+};
+
 const id='SC-'+Date.now().toString(36).toUpperCase().slice(-6);
 L[0]='Saluman & Co. pre-order '+id;
 $('#summary').textContent=L.join('\n');
