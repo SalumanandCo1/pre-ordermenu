@@ -368,32 +368,33 @@ const photos=ITEMS.filter(i=>i.img);
 for(const [id,list] of [['#side-l',photos.filter((x,k)=>k%2===0)],['#side-r',photos.filter((x,k)=>k%2===1)]])$(id).innerHTML=list.map(i=>`<img src="${i.img}" alt="">`).join('');
 render();
 
-// GitHub Pages-only storage. Orders are saved in this browser on this device.
-// Change this password before publishing. This is a simple access gate, not strong security.
-const ORDER_LOG_PASSWORD='salumanandcoyes';
-const ORDER_STORAGE_KEY='saluman_co_orders_v1';
+// Supabase shared order storage. Replace both values before publishing.
+const SUPABASE_URL='https://cchiyoxwgpconmxmmaph.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNjaGl5b3h3Z3Bjb25teG1tYXBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODgyMzEsImV4cCI6MjExMjU2NDIzMX0.yeUaI67zs9qaJMRvx9tiuJoH4cjENK6Y3s8os8wErCw';
+
 async function api(body){
- let saved=[];
- try{saved=JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY)||'[]');if(!Array.isArray(saved))saved=[];}
- catch(e){throw new Error('Could not read the saved orders in this browser.');}
- if(body.action==='add'){
-  saved.push({id:body.id,summary:body.summary,proof:body.proof||'',created_at:new Date().toISOString()});
-  try{localStorage.setItem(ORDER_STORAGE_KEY,JSON.stringify(saved));}
-  catch(e){throw new Error('This browser could not save the order. Check available storage.');}
-  return {ok:true};
+ if(SUPABASE_URL.includes('YOUR_PROJECT_REF') || SUPABASE_PUBLISHABLE_KEY.startsWith('YOUR_')){
+  throw new Error('Supabase is not configured yet. Add your Project URL and publishable key in index.html.');
  }
- if(body.action==='list'){
-  if(body.pw!==ORDER_LOG_PASSWORD)throw new Error('Incorrect password.');
-  return {orders:saved.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))};
+ let response;
+ try{
+  response=await fetch(`${SUPABASE_URL}/functions/v1/orders`,{
+   method:'POST',
+   headers:{
+    'Content-Type':'application/json',
+    'apikey':SUPABASE_PUBLISHABLE_KEY
+   },
+   body:JSON.stringify(body)
+  });
+ }catch(e){
+  throw new Error('Could not connect to Supabase. Check your Project URL and internet connection.');
  }
- if(body.action==='delete'){
-  if(body.pw!==ORDER_LOG_PASSWORD)throw new Error('Incorrect password.');
-  saved=saved.filter(o=>o.id!==body.id);
-  try{localStorage.setItem(ORDER_STORAGE_KEY,JSON.stringify(saved));}
-  catch(e){throw new Error('Could not update the saved orders.');}
-  return {ok:true};
+ let data={};
+ try{data=await response.json()}catch(e){
+  throw new Error('Supabase returned an unreadable response. Check the Edge Function deployment.');
  }
- throw new Error('Unknown order action.');
+ if(!response.ok)throw new Error(data.error||`Supabase request failed (${response.status}).`);
+ return data;
 }
 let key='',orders=[],timer;
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
