@@ -36,6 +36,7 @@ h2{margin:6px 0 4px;font-size:1.5rem}
 .item.box .photo{aspect-ratio:auto;height:240px;object-fit:contain;background:#fff}
 .btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;padding:10px 14px;font-weight:bold;cursor:pointer}
 .btn.alt{background:none;color:var(--ink);border:2px solid var(--brand)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.wide{width:100%;padding:14px;font-size:1.1rem}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 fieldset{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 16px;padding:14px}
@@ -227,7 +228,7 @@ const ITEMS=[
 const PLACES=['School gate / lobby','Canteen','Library','Covered court / gym','Quadrangle','Elementary building','High school building','Faculty room area','Other (write below)'];
 const cart={};const $=s=>document.querySelector(s);
 const peso=n=>'₱'+n.toLocaleString('en-PH');
-$('#menu').innerHTML=ITEMS.map(i=>`<div class="item${i.box?' box':''}">${i.img?`<img class="photo" src="${i.img}" alt="${i.n}">`:''}<h3>${i.n}</h3><div class="note">${i.d}</div><div class="price">${peso(i.p)} <small style="font-weight:normal;color:var(--muted)">${i.u}</small></div><button class="btn" data-add="${i.id}">Add to order</button></div>`).join('');
+$('#menu').innerHTML=ITEMS.map(i=>`<div class="item${i.box?' box':''}">${i.img?`<img class="photo" src="${i.img}" alt="${i.n}">`:''}<h3>${i.n}</h3><div class="note">${i.d}</div><div class="price">${peso(i.p)} <small style="font-weight:normal;color:var(--muted)">${i.u}</small></div><div class="row"><button class="btn" data-add="${i.id}">Add to order</button><button class="btn alt" data-dec="${i.id}" aria-label="Subtract one ${i.n}" disabled>Subtract order</button></div></div>`).join('');
 function slots(){const a=[];for(let m=9*60;m<=15*60+45;m+=15){const h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';a.push(`${((h+11)%12)+1}:${String(mm).padStart(2,'0')} ${ap}`)}return a}
 $('#time').innerHTML=slots().map(s=>`<option>${s}</option>`).join('');
 $('#place').innerHTML=PLACES.map(s=>`<option>${s}</option>`).join('');
@@ -236,6 +237,7 @@ $('#t-menu').onclick=()=>tab('menu');$('#t-order').onclick=()=>tab('order');$('#
 function count(){return Object.values(cart).reduce((a,b)=>a+b,0)}
 function render(){
 const c=count(),b=$('#badge');b.hidden=!c;b.textContent=c;
+document.querySelectorAll('#menu [data-dec]').forEach(button=>{button.disabled=!(cart[button.dataset.dec]>0)});
 const ids=Object.keys(cart);
 $('#lines').innerHTML=ids.length?ids.map(id=>{const i=ITEMS.find(x=>x.id===id);return `<div class="line"><div><b>${i.n}</b><br><small>${peso(i.p)} each</small></div><div class="qty"><button data-dec="${id}" aria-label="Remove one ${i.n}">−</button><span>${cart[id]}</span><button data-inc="${id}" aria-label="Add one ${i.n}">+</button></div><b>${peso(i.p*cart[id])}</b></div>`}).join(''):'<p class="empty">Nothing yet. Add items from the Menu tab.</p>';
 $('#total').textContent=peso(total());
