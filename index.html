@@ -110,6 +110,7 @@ main:has(#p-order:not([hidden])),main:has(#p-log:not([hidden])){max-width:1180px
 </header>
 <nav role="tablist" aria-label="Sections">
 <button role="tab" id="t-menu" aria-selected="true" aria-controls="p-menu">Menu</button>
+<button role="tab" id="t-about" aria-selected="false" aria-controls="p-about">About</button>
 <button role="tab" id="t-order" aria-selected="false" aria-controls="p-order">Pre-order<span class="badge" id="badge" hidden>0</span></button>
 <button role="tab" id="t-log" aria-selected="false" aria-controls="p-log">Order log</button>
 </nav>
@@ -124,6 +125,17 @@ main:has(#p-order:not([hidden])),main:has(#p-log:not([hidden])){max-width:1180px
 </form></aside>
 <div><div class="grid" id="menu"></div><p class="empty" id="none" role="status" hidden>No treats match your search.</p></div>
 <aside class="cart" aria-label="Your cart"><h3>Your cart</h3><div id="cart-lines"></div><div class="total"><span>Total</span><span id="cart-total">₱0</span></div><button class="btn wide" id="go">Go to pre-order</button></aside>
+</div>
+</section>
+
+<section id="p-about" role="tabpanel" aria-labelledby="t-about" hidden>
+<h2>About Saluman &amp; Co.</h2>
+<p class="sub">A little taste of Filipino Christmas!</p>
+<div class="item">
+<p>Saluman &amp; Co. is a traditional Filipino sweets booth offering handmade Christmas treats such as polvoron and pastillas.</p>
+<p>Alongside our homemade favorites, we also bring you a selection of quality candies sourced from different sellers across the Philippines.</p>
+<p>Looking for something refreshing? We also serve homemade, freshly prepared <strong>“magic water”</strong>!</p>
+<p>Whether you’re craving a nostalgic Filipino treat or a cool, refreshing drink, there’s something sweet waiting for you at Saluman &amp; Co.</p>
 </div>
 </section>
 
@@ -232,8 +244,8 @@ $('#menu').innerHTML=ITEMS.map(i=>`<div class="item${i.box?' box':''}">${i.img?`
 function slots(){const a=[];for(let m=9*60;m<=15*60+45;m+=15){const h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';a.push(`${((h+11)%12)+1}:${String(mm).padStart(2,'0')} ${ap}`)}return a}
 $('#time').innerHTML=slots().map(s=>`<option>${s}</option>`).join('');
 $('#place').innerHTML=PLACES.map(s=>`<option>${s}</option>`).join('');
-function tab(w){for(const k of['menu','order','log']){$('#p-'+k).hidden=k!==w;$('#t-'+k).setAttribute('aria-selected',k===w)}window.scrollTo(0,0)}
-$('#t-menu').onclick=()=>tab('menu');$('#t-order').onclick=()=>tab('order');$('#t-log').onclick=()=>tab('log');
+function tab(w){for(const k of['menu','about','order','log']){$('#p-'+k).hidden=k!==w;$('#t-'+k).setAttribute('aria-selected',k===w)}window.scrollTo(0,0)}
+$('#t-menu').onclick=()=>tab('menu');$('#t-about').onclick=()=>tab('about');$('#t-order').onclick=()=>tab('order');$('#t-log').onclick=()=>tab('log');
 function count(){return Object.values(cart).reduce((a,b)=>a+b,0)}
 function render(){
 const c=count(),b=$('#badge');b.hidden=!c;b.textContent=c;
